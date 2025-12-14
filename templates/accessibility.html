@@ -1,0 +1,388 @@
+{% extends "index.html" %}
+
+{% block title %}Accessibility Guide{% endblock %}
+
+{% block content %}
+<style>
+    .accessibility-container {
+        max-width: 900px;
+        margin: 0 auto;
+        padding: 40px 20px;
+    }
+    .accessibility-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 40px;
+        border-radius: 12px;
+        text-align: center;
+        margin-bottom: 40px;
+    }
+    .accessibility-header h1 {
+        font-size: 36px;
+        margin: 0 0 10px 0;
+    }
+    .accessibility-header p {
+        font-size: 16px;
+        margin: 0;
+        opacity: 0.9;
+    }
+    .feature-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 25px;
+        margin-bottom: 40px;
+    }
+    .feature-card {
+        background: white;
+        padding: 25px;
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        border-left: 5px solid #007BFF;
+        transition: all 0.3s;
+    }
+    .feature-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+    }
+    .feature-icon {
+        font-size: 32px;
+        margin-bottom: 12px;
+    }
+    .feature-card h3 {
+        color: #007BFF;
+        margin: 0 0 10px 0;
+        font-size: 18px;
+    }
+    .feature-card p {
+        color: #666;
+        margin: 0;
+        font-size: 14px;
+        line-height: 1.6;
+    }
+    .section {
+        background: white;
+        padding: 30px;
+        border-radius: 12px;
+        margin-bottom: 30px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    }
+    .section h2 {
+        color: #007BFF;
+        font-size: 24px;
+        margin-top: 0;
+        border-bottom: 3px solid #007BFF;
+        padding-bottom: 12px;
+    }
+    .section h3 {
+        color: #333;
+        font-size: 18px;
+        margin-top: 20px;
+        margin-bottom: 12px;
+    }
+    .keyboard-shortcut {
+        background-color: #f5f5f5;
+        border-left: 4px solid #28a745;
+        padding: 12px;
+        margin: 12px 0;
+        border-radius: 4px;
+        font-family: monospace;
+        font-size: 13px;
+    }
+    .keyboard-shortcut strong {
+        color: #28a745;
+    }
+    .tip-box {
+        background-color: #e7f3ff;
+        border-left: 4px solid #007BFF;
+        padding: 15px;
+        margin: 15px 0;
+        border-radius: 4px;
+        font-size: 14px;
+        color: #0c5460;
+    }
+    .tip-box strong {
+        color: #007BFF;
+    }
+    .how-to-list {
+        background-color: #f8f9fa;
+        padding: 20px;
+        border-radius: 8px;
+        margin: 15px 0;
+    }
+    .how-to-list ol {
+        margin: 0;
+        padding-left: 25px;
+    }
+    .how-to-list li {
+        margin: 10px 0;
+        line-height: 1.6;
+    }
+    .audio-demo {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 20px;
+        border-radius: 8px;
+        margin: 20px 0;
+    }
+    .audio-btn {
+        background-color: rgba(255,255,255,0.3);
+        color: white;
+        border: 2px solid white;
+        padding: 10px 20px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 15px;
+        margin: 10px 10px 10px 0;
+        transition: all 0.3s;
+    }
+    .audio-btn:hover {
+        background-color: rgba(255,255,255,0.4);
+        transform: scale(1.05);
+    }
+    .compatibility {
+        background-color: #f0f8f5;
+        border-left: 4px solid #28a745;
+        padding: 15px;
+        border-radius: 4px;
+        margin: 15px 0;
+        font-size: 13px;
+    }
+    .compat-item {
+        margin: 8px 0;
+    }
+    .compat-item strong {
+        color: #28a745;
+    }
+    .back-btn {
+        display: inline-block;
+        padding: 12px 24px;
+        background-color: #007BFF;
+        color: white;
+        text-decoration: none;
+        border-radius: 6px;
+        font-weight: 600;
+        margin-top: 20px;
+        transition: all 0.3s;
+    }
+    .back-btn:hover {
+        background-color: #0056b3;
+        transform: translateY(-2px);
+    }
+</style>
+
+<div class="accessibility-container">
+    <div class="accessibility-header">
+        <h1>♿ Accessibility Guide</h1>
+        <p>Features designed for blind and low-vision users</p>
+    </div>
+
+    <div class="feature-grid">
+        <div class="feature-card">
+            <div class="feature-icon">🔊</div>
+            <h3>Audio Directions</h3>
+            <p>Listen to turn-by-turn navigation instructions with play, pause, and resume controls.</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon">⌨️</div>
+            <h3>Keyboard Navigation</h3>
+            <p>Full keyboard support. Navigate and interact with the app using only your keyboard.</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon">📱</div>
+            <h3>Screen Reader Ready</h3>
+            <p>Optimized for NVDA, JAWS, and other screen readers with proper semantic HTML.</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon">🎙️</div>
+            <h3>Voice Feedback</h3>
+            <p>Real-time audio feedback for location predictions and navigation status.</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon">📍</div>
+            <h3>Location Updates</h3>
+            <p>Continuous location tracking with audio announcements of nearby rooms.</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon">🚨</div>
+            <h3>Emergency SOS</h3>
+            <p>Quick access to help if you need assistance or are disoriented.</p>
+        </div>
+    </div>
+
+    <div class="section">
+        <h2>🔊 Audio Directions Feature</h2>
+        
+        <h3>How to Use</h3>
+        <div class="how-to-list">
+            <ol>
+                <li>Navigate to the <strong>Navigate & Predict</strong> page</li>
+                <li>Enter your WiFi measurement data (or use the pre-filled sample)</li>
+                <li>Click <strong>"Predict Location"</strong> to get your current room</li>
+                <li>Select your destination room from the dropdown</li>
+                <li>Click <strong>"Show Navigation Map"</strong></li>
+                <li>In the directions section, click <strong>"🔊 Hear Directions"</strong></li>
+                <li>Use these controls:
+                    <ul>
+                        <li><strong>Hear Directions</strong> - Start listening to directions</li>
+                        <li><strong>Pause (⏸️)</strong> - Pause audio playback</li>
+                        <li><strong>Resume (▶️)</strong> - Continue from where you paused</li>
+                        <li><strong>Stop (⏹️)</strong> - Stop playback completely</li>
+                    </ul>
+                </li>
+            </ol>
+        </div>
+
+        <div class="tip-box">
+            <strong>💡 Tip:</strong> The system reads directions at a slightly slower speed for better clarity. You can adjust playback speed using your browser's accessibility settings.
+        </div>
+
+        <h3>Audio Demo</h3>
+        <div class="audio-demo">
+            <p>Click below to hear a sample audio message:</p>
+            <button class="audio-btn" onclick="demoAudio('Navigation directions: Step 1: Start at Room 21. Step 2: Take lift from Room 21 to Corridor Floor 0. Step 3: Move to Room 22. Step 4: You have arrived at your destination.')">
+                🔊 Play Demo
+            </button>
+            <button class="audio-btn" onclick="pauseAudio()">⏸️ Pause</button>
+            <button class="audio-btn" onclick="resumeAudio()">▶️ Resume</button>
+            <button class="audio-btn" onclick="stopAudio()">⏹️ Stop</button>
+        </div>
+    </div>
+
+    <div class="section">
+        <h2>⌨️ Keyboard Navigation</h2>
+        
+        <h3>Essential Keyboard Shortcuts</h3>
+        
+        <div class="keyboard-shortcut">
+            <strong>Tab</strong> - Move to next interactive element
+        </div>
+        <div class="keyboard-shortcut">
+            <strong>Shift + Tab</strong> - Move to previous interactive element
+        </div>
+        <div class="keyboard-shortcut">
+            <strong>Enter</strong> - Activate button or submit form
+        </div>
+        <div class="keyboard-shortcut">
+            <strong>Space</strong> - Activate button or scroll
+        </div>
+        <div class="keyboard-shortcut">
+            <strong>Arrow Up/Down</strong> - Navigate dropdown options
+        </div>
+        <div class="keyboard-shortcut">
+            <strong>Esc</strong> - Close menus or dialogs
+        </div>
+
+        <div class="tip-box">
+            <strong>💡 Tip:</strong> All forms on this site are fully keyboard accessible. You don't need a mouse to use any feature.
+        </div>
+    </div>
+
+    <div class="section">
+        <h2>📱 Screen Reader Support</h2>
+        
+        <h3>Compatible Screen Readers</h3>
+        <div class="compatibility">
+            <div class="compat-item"><strong>✓</strong> NVDA (Windows) - Free and recommended</div>
+            <div class="compat-item"><strong>✓</strong> JAWS (Windows) - Commercial</div>
+            <div class="compat-item"><strong>✓</strong> VoiceOver (macOS/iOS) - Built-in</div>
+            <div class="compat-item"><strong>✓</strong> TalkBack (Android) - Built-in</div>
+            <div class="compat-item"><strong>✓</strong> Narrator (Windows) - Built-in</div>
+        </div>
+
+        <h3>How to Enable Screen Reader</h3>
+        <div class="how-to-list">
+            <ol>
+                <li><strong>Windows:</strong> Download and install NVDA (free) or enable Narrator (Windows key + Ctrl + N)</li>
+                <li><strong>macOS:</strong> Enable VoiceOver (Cmd + F5)</li>
+                <li><strong>iOS:</strong> Settings → Accessibility → VoiceOver</li>
+                <li><strong>Android:</strong> Settings → Accessibility → TalkBack</li>
+            </ol>
+        </div>
+
+        <div class="tip-box">
+            <strong>💡 Tip:</strong> All page elements have descriptive labels and ARIA attributes for screen readers. Headings, buttons, and form fields are clearly labeled.
+        </div>
+    </div>
+
+    <div class="section">
+        <h2>🎙️ Voice Commands & Audio Feedback</h2>
+        
+        <h3>Available Voice Features</h3>
+        <ul style="line-height: 1.8;">
+            <li><strong>Location Prediction Announcement:</strong> "You are in [Room Name]"</li>
+            <li><strong>Navigation Announcement:</strong> "Proceed to [Destination]"</li>
+            <li><strong>Turn Directions:</strong> "Take left corridor, 30 meters ahead"</li>
+            <li><strong>Arrival Notification:</strong> "You have arrived at [Room Name]"</li>
+            <li><strong>Error Feedback:</strong> Verbal error messages for invalid inputs</li>
+        </ul>
+
+        <div class="tip-box">
+            <strong>💡 Tip:</strong> Audio is played at a slower pace (90% speed) for clarity. Adjust using your browser's TTS settings if needed.
+        </div>
+    </div>
+
+    <div class="section">
+        <h2>🚨 Emergency & Support</h2>
+        
+        <h3>Getting Help</h3>
+        <ul style="line-height: 1.8;">
+            <li><strong>If you're lost:</strong> Return to the home page and start navigation again</li>
+            <li><strong>If audio isn't working:</strong> Check browser TTS settings or try a different browser</li>
+            <li><strong>If keyboard navigation fails:</strong> Refresh the page and try again</li>
+            <li><strong>For technical support:</strong> Contact the development team</li>
+        </ul>
+    </div>
+
+    <div class="section">
+        <h2>💬 Feedback & Suggestions</h2>
+        
+        <p>
+            We're constantly improving accessibility. If you find any issues or have suggestions, 
+            please let us know. Your feedback helps us make this system better for everyone.
+        </p>
+
+        <div class="tip-box">
+            <strong>✉️ Contact us with:</strong>
+            <ul>
+                <li>Accessibility issues you encountered</li>
+                <li>Features you'd like to see</li>
+                <li>Browser compatibility problems</li>
+                <li>Screen reader compatibility feedback</li>
+            </ul>
+        </div>
+    </div>
+
+    <a href="{{ url_for('navigate') }}" class="back-btn">← Back to Navigate & Predict</a>
+</div>
+
+<script>
+    const synth = window.speechSynthesis;
+    let currentUtterance = null;
+
+    function demoAudio(text) {
+        currentUtterance = new SpeechSynthesisUtterance(text);
+        currentUtterance.rate = 0.9;
+        currentUtterance.pitch = 1.0;
+        synth.cancel();
+        synth.speak(currentUtterance);
+    }
+
+    function pauseAudio() {
+        if (synth.speaking) {
+            synth.pause();
+        }
+    }
+
+    function resumeAudio() {
+        if (synth.paused) {
+            synth.resume();
+        }
+    }
+
+    function stopAudio() {
+        synth.cancel();
+    }
+</script>
+
+{% endblock %}

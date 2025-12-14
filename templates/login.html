@@ -1,0 +1,39 @@
+{% extends "index.html" %}
+
+{% block title %}Login - WiFi Indoor Navigation{% endblock %}
+
+{% block content %}
+<div style="max-width:480px; margin:40px auto;">
+    <div style="background:white; padding:28px; border-radius:10px; box-shadow:0 10px 30px rgba(0,0,0,0.08);">
+        <h2 style="color:#333; margin-bottom:6px;">Sign in</h2>
+        <p style="color:#666; margin-top:0; margin-bottom:14px;">Enter credentials for <strong>{{ role|capitalize }}</strong> portal.</p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, msg in messages %}
+              <div style="padding:10px; border-radius:6px; margin-bottom:12px; {% if category == 'success' %}background:#e6f7ea;color:#2e7d32;{% elif category == 'danger' %}background:#ffe9e9;color:#a12a2a;{% else %}background:#eef6ff;color:#034b8c;{% endif %}">{{ msg }}</div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        <form method="post" aria-label="Login form">
+            <input type="hidden" name="role" value="{{ role }}" />
+            <label for="username" style="display:block; margin-top:8px; color:#444;">Username</label>
+            <input id="username" name="username" type="text" value="{{ role }}" style="width:100%; padding:10px; margin-top:6px; border-radius:6px; border:1px solid #dcdfe6;" />
+
+            <label for="password" style="display:block; margin-top:10px; color:#444;">Password</label>
+            <input id="password" name="password" type="password" placeholder="Enter password" style="width:100%; padding:10px; margin-top:6px; border-radius:6px; border:1px solid #dcdfe6;" />
+
+            <div style="margin-top:18px; display:flex; gap:10px;">
+                <button class="btn" type="submit" style="padding:10px 14px; border-radius:8px; background:#007BFF; color:white; border:none;">Sign in</button>
+                <a class="btn" href="{{ url_for('index') }}" style="padding:10px 14px; border-radius:8px; background:#6c757d; color:white; text-decoration:none;">Cancel</a>
+            </div>
+
+            <p style="margin-top:12px; color:#555; font-size:13px;">Default credentials (for demo):</p>
+            <div style="background:#eef6ff; padding:10px; border-radius:6px; margin-top:8px; color:#034b8c; font-weight:600;">Admin: <strong>admin/adminpass</strong><br/>User: <strong>user/userpass</strong></div>
+        </form>
+
+        <div style="margin-top:12px;"><a href="{{ url_for('index') }}">← Back to Home</a></div>
+    </div>
+</div>
+{% endblock %}

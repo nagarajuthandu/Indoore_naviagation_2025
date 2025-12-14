@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Predict and Navigate</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .navbar {
+            background-color: #007BFF;
+            display: flex;
+            padding: 10px 20px;
+            margin: -20px -20px 20px -20px;
+            border-radius: 4px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .navbar a {
+            color: white;
+            padding: 14px 20px;
+            text-decoration: none;
+            font-size: 16px;
+            transition: background-color 0.3s;
+        }
+        .navbar a:hover {
+            background-color: #0056b3;
+        }
+        .navbar a strong {
+            font-weight: 600;
+        }
+        .container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 12px;
+            max-width: 900px;
+            margin: auto;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+        }
+        .step-card {
+            margin-bottom: 30px;
+            padding: 20px;
+            background-color: #f8f9fa;
+            border-left: 4px solid #007BFF;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+        .step-card:hover {
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        }
+        .step-card.completed {
+            border-left-color: #28a745;
+            background-color: #f0f8f5;
+        }
+        .step-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        .step-number {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            background-color: #007BFF;
+            color: white;
+            border-radius: 50%;
+            font-weight: bold;
+            margin-right: 12px;
+        }
+        .step-card.completed .step-number {
+            background-color: #28a745;
+        }
+        h2 {
+            color: #007BFF;
+            font-size: 20px;
+            margin: 0;
+        }
+        h3 {
+            color: #333;
+            font-size: 16px;
+            margin-bottom: 10px;
+        }
+        textarea, select, input {
+            width: 100%;
+            padding: 12px;
+            margin-top: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+        textarea {
+            font-family: 'Courier New', monospace;
+            resize: vertical;
+            min-height: 150px;
+        }
+        textarea:focus, select:focus, input:focus {
+            outline: none;
+            border-color: #007BFF;
+            box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.1);
+        }
+        button {
+            background: linear-gradient(135deg, #007BFF 0%, #0056b3 100%);
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 500;
+            margin-top: 12px;
+            transition: all 0.3s;
+            width: 100%;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 123, 255, 0.4);
+        }
+        button:active {
+            transform: translateY(0);
+        }
+        .status-message {
+            padding: 12px 16px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+        }
+        .status-success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .status-error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .status-icon {
+            font-weight: bold;
+            margin-right: 10px;
+            font-size: 18px;
+        }
+        .prediction-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 15px 0;
+            font-size: 18px;
+        }
+        .prediction-box strong {
+            font-size: 22px;
+        }
+        .directions-list {
+            list-style: none;
+            padding-left: 0;
+            margin-top: 15px;
+        }
+        .directions-list li {
+            padding: 12px;
+            margin: 8px 0;
+            background-color: #e7f3ff;
+            border-left: 4px solid #007BFF;
+            border-radius: 4px;
+            counter-increment: step-counter;
+        }
+        .directions-list li:before {
+            content: counter(step-counter);
+            display: inline-block;
+            background-color: #007BFF;
+            color: white;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            text-align: center;
+            line-height: 24px;
+            margin-right: 10px;
+            font-weight: bold;
+            font-size: 12px;
+        }
+        .map-container {
+            text-align: center;
+            margin-top: 20px;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .map-container img {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+        .form-group {
+            margin-top: 15px;
+        }
+        .form-group label {
+            display: block;
+            font-weight: 500;
+            margin-bottom: 8px;
+            color: #333;
+        }
+        @media (max-width: 600px) {
+            .container {
+                padding: 15px;
+            }
+            button {
+                padding: 10px 20px;
+            }
+            .navbar a {
+                padding: 10px 15px;
+                font-size: 14px;
+            }
+        }
+        .audio-controls {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .audio-btn {
+            background-color: rgba(255,255,255,0.2);
+            color: white;
+            border: 2px solid white;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        .audio-btn:hover {
+            background-color: rgba(255,255,255,0.3);
+            transform: scale(1.05);
+        }
+        .audio-btn:active {
+            transform: scale(0.98);
+        }
+        .audio-status {
+            font-size: 13px;
+            margin-left: auto;
+            opacity: 0.9;
+        }
+        .accessibility-badge {
+            display: inline-block;
+            background-color: #28a745;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <a href="{{ url_for('index') }}"><strong>Home</strong></a>
+
+        {% if not session.get('role') %}
+            <div style="margin-left: auto; display:flex; gap:8px; align-items:center">
+                <a href="{{ url_for('login', role='admin') }}" style="padding:8px 12px; background:transparent; border:1px solid rgba(255,255,255,0.12); color:white; border-radius:6px; text-decoration:none;">🔐 Admin</a>
+                <a href="{{ url_for('login', role='user') }}" style="padding:8px 12px; background:transparent; border:1px solid rgba(255,255,255,0.12); color:white; border-radius:6px; text-decoration:none;">👤 User</a>
+            </div>
+
+        {% elif session.get('role') == 'admin' %}
+            <a href="{{ url_for('upload') }}">Upload Dataset</a>
+            <a href="{{ url_for('genmodel') }}">Generate Model</a>
+            <div style="margin-left: auto; display:flex; gap:8px; align-items:center">
+                <span style="color: white; padding:6px 10px; background: rgba(0,0,0,0.12); border-radius:6px; font-weight:600;">Role: Admin</span>
+                <a href="{{ url_for('logout') }}" style="background-color:#dc3545; padding:8px 10px; border-radius:6px; color:white;">Logout</a>
+            </div>
+
+        {% elif session.get('role') == 'user' %}
+            <a href="{{ url_for('navigate') }}">Navigate & Predict</a>
+            <div style="margin-left: auto; display:flex; gap:8px; align-items:center">
+                <span style="color: white; padding:6px 10px; background: rgba(0,0,0,0.12); border-radius:6px; font-weight:600;">Role: User</span>
+                <a href="{{ url_for('logout') }}" style="background-color:#dc3545; padding:8px 10px; border-radius:6px; color:white;">Logout</a>
+            </div>
+        {% endif %}
+    </div>
+    <div class="container">
+        <!-- Step 1: Input -->
+        <div class="step-card">
+            <div class="step-header">
+                <span class="step-number">1</span>
+                <h2>Enter WiFi Location Data</h2>
+            </div>
+            <p style="color: #666; margin-bottom: 15px;">Provide WiFi signal measurements to predict your current location.</p>
+            <form method="POST">
+                <textarea id="json_input" name="json_input" required placeholder='{"RSSI": -45, "BSSID": "00:11:22:33:44:55", "Latitude": 17.385, "Longitude": 78.4867, "Altitude": 10, "Direction": "North"}'>{
+  "BSSID": "ROOM21",
+  "RSSI": -65,
+  "Latitude": 17.4456,
+  "Longitude": 78.3486,
+  "Altitude": 9,
+  "Direction": "East"
+}</textarea>
+                <button type="submit">🔍 Predict Location</button>
+            </form>
+        </div>
+
+        <script>
+        // Fetch latest sample on load and subscribe to server-sent events to update the textarea
+        async function fetchLatest() {
+            try {
+                const res = await fetch('/latest-sample');
+                if (res.status === 200) {
+                    const j = await res.json();
+                    if (j.sample) {
+                        document.getElementById('json_input').value = JSON.stringify(j.sample, null, 2);
+                    }
+                }
+            } catch (e) {
+                // ignore
+            }
+        }
+
+        // SSE subscription
+        if (!!window.EventSource) {
+            const es = new EventSource('/stream');
+            es.onmessage = function(event) {
+                try {
+                    const data = JSON.parse(event.data);
+                    document.getElementById('json_input').value = JSON.stringify(data, null, 2);
+                } catch (err) {
+                    // ignore invalid data
+                }
+            };
+            es.onerror = function() {
+                // silently ignore — browser will retry
+            };
+        } else {
+            // fallback: poll every 5s
+            setInterval(fetchLatest, 5000);
+        }
+
+        // initial fetch
+        fetchLatest();
+        </script>
+
+        <!-- Step 2: Prediction Result -->
+        {% if prediction %}
+        <div class="step-card completed">
+            <div class="step-header">
+                <span class="step-number">2</span>
+                <h2>Location Prediction</h2>
+            </div>
+            {% if prediction.startswith('Error') or prediction.startswith('Unknown') %}
+            <div class="status-message status-error">
+                <span class="status-icon">⚠</span>
+                <span>{{ prediction }}</span>
+            </div>
+            {% else %}
+            <div class="prediction-box">
+                <div>Your predicted location:</div>
+                <strong>{{ prediction }}</strong>
+            </div>
+            
+            <form method="POST">
+                <input type="hidden" name="json_input" value='{{ request.form.json_input }}'>
+                <div class="form-group">
+                    <label for="destination"><strong>Select Destination Room:</strong></label>
+                    <select name="destination" id="destination" required>
+                        <option value="">-- Choose a destination --</option>
+                        {% for room in destinations %}
+                            <option value="{{ room }}">{{ room }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button type="submit">🗺️ Show Navigation Map</button>
+            </form>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <!-- Step 3: Navigation Map & Directions -->
+        {% if map_image %}
+        <div class="step-card completed">
+            <div class="step-header">
+                <span class="step-number">3</span>
+                <h2>Navigation & Directions</h2>
+            </div>
+            
+            <span class="accessibility-badge">♿ Accessible Audio Directions</span>
+            
+            {% if directions %}
+            <div class="audio-controls">
+                <button class="audio-btn" onclick="speakDirections()">🔊 Hear Directions</button>
+                <button class="audio-btn" onclick="pauseAudio()">⏸️ Pause</button>
+                <button class="audio-btn" onclick="resumeAudio()">▶️ Resume</button>
+                <button class="audio-btn" onclick="stopAudio()">⏹️ Stop</button>
+                <div class="audio-status" id="audio-status">Ready to listen</div>
+            </div>
+
+            <h3 style="margin-top: 15px;">📍 Step-by-Step Directions:</h3>
+            <ol class="directions-list" style="counter-reset: step-counter;">
+                {% for step in directions %}
+                <li data-step="{{ loop.index }}">{{ step }}</li>
+                {% endfor %}
+            </ol>
+            {% endif %}
+            
+            <h3 style="margin-top: 25px;">🗺️ 3D Building Map (click to zoom):</h3>
+            
+            <!-- Path Visualization Legend -->
+            <div style="background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%); padding: 15px; border-radius: 8px; margin-bottom: 15px; border-left: 4px solid #28a745;">
+                <strong style="color: #333;">📍 Path Visualization Guide:</strong>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 10px; font-size: 13px;">
+                    <div><span style="display: inline-block; width: 20px; height: 8px; background: lime; border-radius: 4px; vertical-align: middle; margin-right: 6px;"></span><strong>Main Path</strong> — Your route</div>
+                    <div><span style="display: inline-block; width: 20px; height: 8px; background: cyan; border-radius: 4px; opacity: 0.3; vertical-align: middle; margin-right: 6px;"></span><strong>Halo</strong> — Path highlight</div>
+                    <div><span style="display: inline-block; width: 16px; height: 16px; background: lime; border-radius: 2px; vertical-align: middle; margin-right: 6px; border: 2px solid black;"></span><strong>Start</strong> — Green marker</div>
+                    <div><span style="display: inline-block; width: 16px; height: 16px; background: red; border-radius: 2px; vertical-align: middle; margin-right: 6px; border: 2px solid black;"></span><strong>End</strong> — Red marker</div>
+                    <div><span style="display: inline-block; width: 16px; height: 16px; background: cyan; border-radius: 50%; vertical-align: middle; margin-right: 6px; border: 2px solid black;"></span><strong>Waypoint</strong> — Cyan dot</div>
+                    <div>➜ <strong>Arrows</strong> — Direction flow</div>
+                </div>
+            </div>
+            
+            <div class="map-container">
+                <img id="small-map" src="{{ url_for('static', filename=map_image) }}" data-highres="{% if highres_map %}{{ url_for('static', filename=highres_map) }}{% else %}{{ url_for('static', filename=map_image) }}{% endif %}" alt="3D Building Navigation Map" style="cursor: zoom-in; max-width:100%; border-radius:8px; box-shadow:0 6px 18px rgba(0,0,0,0.15);" onclick="openMapModal(this)">
+            </div>
+
+            <!-- Modal for zoomable map -->
+            <div id="map-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:1200; align-items:center; justify-content:center;">
+                <div style="position:relative; width:90%; height:90%; display:flex; align-items:center; justify-content:center;">
+                    <img id="map-modal-img" src="" alt="Zoomed 3D Map" style="max-width:none; max-height:none; transform: translate(0px,0px) scale(1); cursor: grab;" />
+
+                    <div style="position:absolute; top:12px; right:12px; display:flex; gap:8px;">
+                        <button onclick="zoomOut()" aria-label="Zoom out" style="padding:8px; border-radius:6px; border:none; background:#ffffff33; color:white;">➖</button>
+                        <button onclick="resetZoom()" aria-label="Reset zoom" style="padding:8px; border-radius:6px; border:none; background:#ffffff33; color:white;">⤢</button>
+                        <button onclick="zoomIn()" aria-label="Zoom in" style="padding:8px; border-radius:6px; border:none; background:#ffffff33; color:white;">➕</button>
+                        <button onclick="closeMapModal()" aria-label="Close map" style="padding:8px; border-radius:6px; border:none; background:#dc3545; color:white;">✕</button>
+                    </div>
+                </div>
+            </div>
+
+            <script>
+            // Zoom & pan modal logic
+            let currentScale = 1;
+            let originX = 0, originY = 0;
+            let isPanning = false, startX = 0, startY = 0;
+
+            function openMapModal(img){
+                const modal = document.getElementById('map-modal');
+                const modalImg = document.getElementById('map-modal-img');
+                // prefer high-res image when available
+                const high = img.dataset && img.dataset.highres ? img.dataset.highres : img.src;
+                modalImg.src = high || img.src;
+                // reset transforms
+                currentScale = 1; originX = 0; originY = 0; setTransform();
+                modal.style.display = 'flex';
+                document.body.style.overflow = 'hidden';
+            }
+
+            function closeMapModal(){
+                const modal = document.getElementById('map-modal');
+                modal.style.display = 'none';
+                document.body.style.overflow = '';
+            }
+
+            function setTransform(){
+                const el = document.getElementById('map-modal-img');
+                el.style.transform = `translate(${originX}px, ${originY}px) scale(${currentScale})`;
+            }
+
+            function zoomIn(){ currentScale = Math.min(currentScale * 1.2, 6); setTransform(); }
+            function zoomOut(){ currentScale = Math.max(currentScale / 1.2, 0.5); setTransform(); }
+            function resetZoom(){ currentScale = 1; originX = 0; originY = 0; setTransform(); }
+
+            // Panning
+            const modalImg = document.getElementById('map-modal-img');
+            modalImg.addEventListener('mousedown', function(e){
+                isPanning = true; startX = e.clientX; startY = e.clientY; this.style.cursor = 'grabbing'; e.preventDefault();
+            });
+            window.addEventListener('mousemove', function(e){
+                if(!isPanning) return;
+                const dx = e.clientX - startX; const dy = e.clientY - startY; startX = e.clientX; startY = e.clientY; originX += dx; originY += dy; setTransform();
+            });
+            window.addEventListener('mouseup', function(e){ if(isPanning){ isPanning = false; modalImg.style.cursor = 'grab'; } });
+
+            // Touch panning (single-touch)
+            modalImg.addEventListener('touchstart', function(ev){ if(ev.touches.length===1){ startX = ev.touches[0].clientX; startY = ev.touches[0].clientY; isPanning=true; } }, {passive:false});
+            modalImg.addEventListener('touchmove', function(ev){ if(!isPanning || ev.touches.length!==1) return; const dx = ev.touches[0].clientX - startX; const dy = ev.touches[0].clientY - startY; startX = ev.touches[0].clientX; startY = ev.touches[0].clientY; originX += dx; originY += dy; setTransform(); ev.preventDefault(); }, {passive:false});
+            modalImg.addEventListener('touchend', function(ev){ isPanning=false; });
+
+            // Wheel zoom
+            modalImg.addEventListener('wheel', function(e){ e.preventDefault(); if(e.deltaY < 0) zoomIn(); else zoomOut(); }, {passive:false});
+
+            // Close modal when clicking outside image
+            document.getElementById('map-modal').addEventListener('click', function(e){
+                if(e.target.id === 'map-modal') closeMapModal();
+            });
+            </script>
+        </div>
+        {% endif %}
+    </div>
+
+    <script>
+        // Text-to-Speech functionality for blind users
+        const synth = window.speechSynthesis;
+        let currentUtterance = null;
+        let isSpeaking = false;
+
+        function speakDirections() {
+            if (isSpeaking) {
+                resumeAudio();
+                return;
+            }
+
+            const directions = document.querySelectorAll('.directions-list li');
+            if (directions.length === 0) {
+                updateAudioStatus('❌ No directions available');
+                return;
+            }
+
+            let fullText = "Navigation directions: ";
+            directions.forEach((li, index) => {
+                fullText += `Step ${index + 1}: ${li.textContent}. `;
+            });
+
+            // Create utterance
+            currentUtterance = new SpeechSynthesisUtterance(fullText);
+            currentUtterance.rate = 0.9; // Slightly slower for clarity
+            currentUtterance.pitch = 1.0;
+            currentUtterance.volume = 1.0;
+
+            // Update status when speaking
+            currentUtterance.onstart = () => {
+                isSpeaking = true;
+                updateAudioStatus('🔊 Speaking...');
+            };
+
+            currentUtterance.onend = () => {
+                isSpeaking = false;
+                updateAudioStatus('✓ Finished');
+            };
+
+            currentUtterance.onerror = (event) => {
+                updateAudioStatus('❌ Error: ' + event.error);
+                isSpeaking = false;
+            };
+
+            synth.cancel(); // Cancel any ongoing speech
+            synth.speak(currentUtterance);
+        }
+
+        function pauseAudio() {
+            if (synth.speaking) {
+                synth.pause();
+                updateAudioStatus('⏸️ Paused');
+            }
+        }
+
+        function resumeAudio() {
+            if (synth.paused) {
+                synth.resume();
+                updateAudioStatus('🔊 Resuming...');
+            } else if (!isSpeaking) {
+                speakDirections();
+            }
+        }
+
+        function stopAudio() {
+            synth.cancel();
+            isSpeaking = false;
+            updateAudioStatus('Stopped');
+        }
+
+        function updateAudioStatus(status) {
+            const statusEl = document.getElementById('audio-status');
+            if (statusEl) {
+                statusEl.textContent = status;
+            }
+        }
+
+        // Announce prediction when page loads (for accessibility)
+        window.addEventListener('load', () => {
+            const prediction = document.querySelector('.prediction-box');
+            if (prediction) {
+                const room = prediction.querySelector('strong')?.textContent;
+                if (room && room !== 'Loading...') {
+                    // Auto-announce on load (optional - can be disabled)
+                    // const announcement = `Your predicted location is ${room}`;
+                    // speak(announcement);
+                }
+            }
+        });
+    </script>
+    </div>
+</body>
+</html>

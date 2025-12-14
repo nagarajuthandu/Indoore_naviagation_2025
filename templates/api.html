@@ -1,0 +1,641 @@
+{% extends "index.html" %}
+
+{% block title %}API Documentation{% endblock %}
+
+{% block content %}
+<style>
+    .api-container {
+        max-width: 1000px;
+        margin: 0 auto;
+        background: white;
+        padding: 40px;
+        border-radius: 12px;
+        box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+    }
+    .api-header {
+        text-align: center;
+        margin-bottom: 40px;
+        border-bottom: 3px solid #007BFF;
+        padding-bottom: 20px;
+    }
+    .api-header h1 {
+        color: #007BFF;
+        font-size: 36px;
+        margin: 0;
+    }
+    .api-header p {
+        color: #666;
+        font-size: 16px;
+        margin-top: 10px;
+    }
+    .api-section {
+        margin-bottom: 40px;
+        padding: 25px;
+        background-color: #f8f9fa;
+        border-left: 5px solid #007BFF;
+        border-radius: 8px;
+    }
+    .api-section.secondary {
+        border-left-color: #28a745;
+    }
+    .section-title {
+        color: #007BFF;
+        font-size: 22px;
+        margin-top: 0;
+        margin-bottom: 15px;
+        display: flex;
+        align-items: center;
+    }
+    .section-title.secondary {
+        color: #28a745;
+    }
+    .section-icon {
+        font-size: 28px;
+        margin-right: 10px;
+    }
+    .endpoint {
+        background: white;
+        padding: 20px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+        border: 1px solid #e0e0e0;
+        transition: all 0.3s;
+    }
+    .endpoint:hover {
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    .method {
+        display: inline-block;
+        padding: 6px 12px;
+        border-radius: 4px;
+        font-weight: bold;
+        font-size: 12px;
+        margin-right: 10px;
+    }
+    .method.post {
+        background-color: #28a745;
+        color: white;
+    }
+    .method.get {
+        background-color: #007BFF;
+        color: white;
+    }
+    .endpoint-url {
+        font-family: 'Courier New', monospace;
+        background-color: #f5f5f5;
+        padding: 12px;
+        border-radius: 4px;
+        margin: 12px 0;
+        word-break: break-all;
+        font-size: 14px;
+    }
+    .endpoint-title {
+        font-size: 16px;
+        font-weight: 600;
+        color: #333;
+        margin: 10px 0;
+    }
+    .endpoint-desc {
+        color: #666;
+        font-size: 14px;
+        margin-bottom: 12px;
+    }
+    .request-section, .response-section {
+        margin-top: 15px;
+        padding: 15px;
+        background-color: #f9f9f9;
+        border-radius: 4px;
+        border-left: 3px solid #007BFF;
+    }
+    .response-section {
+        border-left-color: #6c757d;
+    }
+    .section-label {
+        font-weight: 600;
+        color: #333;
+        margin-bottom: 8px;
+        font-size: 13px;
+        text-transform: uppercase;
+    }
+    .code-block {
+        background-color: #2d2d2d;
+        color: #f8f8f2;
+        padding: 15px;
+        border-radius: 4px;
+        overflow-x: auto;
+        font-family: 'Courier New', monospace;
+        font-size: 13px;
+        line-height: 1.5;
+    }
+    .example-title {
+        font-weight: 600;
+        color: #333;
+        margin-top: 15px;
+        margin-bottom: 10px;
+    }
+    .curl-cmd {
+        background-color: #2d2d2d;
+        color: #f8f8f2;
+        padding: 15px;
+        border-radius: 4px;
+        overflow-x: auto;
+        font-family: 'Courier New', monospace;
+        font-size: 12px;
+        line-height: 1.6;
+        margin-bottom: 15px;
+    }
+    .quick-start {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 25px;
+        border-radius: 8px;
+        margin-bottom: 30px;
+    }
+    .quick-start h3 {
+        margin-top: 0;
+        font-size: 18px;
+    }
+    .quick-start ol {
+        margin: 10px 0;
+        padding-left: 20px;
+    }
+    .quick-start li {
+        margin: 8px 0;
+        line-height: 1.6;
+    }
+    .field {
+        margin: 10px 0;
+        padding: 10px;
+        background-color: #f5f5f5;
+        border-radius: 4px;
+        font-size: 13px;
+    }
+    .field-name {
+        font-weight: 600;
+        color: #007BFF;
+        font-family: monospace;
+    }
+    .field-type {
+        color: #28a745;
+        font-family: monospace;
+        font-weight: 500;
+    }
+    .field-desc {
+        color: #666;
+        margin-left: 0;
+    }
+    .status-code {
+        display: inline-block;
+        padding: 4px 8px;
+        border-radius: 3px;
+        font-weight: 600;
+        font-size: 12px;
+        margin: 5px 5px 5px 0;
+    }
+    .status-200 {
+        background-color: #d4edda;
+        color: #155724;
+    }
+    .status-201 {
+        background-color: #d4edda;
+        color: #155724;
+    }
+    .status-400 {
+        background-color: #f8d7da;
+        color: #721c24;
+    }
+    .status-500 {
+        background-color: #f8d7da;
+        color: #721c24;
+    }
+    .note {
+        background-color: #e7f3ff;
+        border-left: 4px solid #007BFF;
+        padding: 12px;
+        border-radius: 4px;
+        margin: 15px 0;
+        font-size: 13px;
+        color: #0c5460;
+    }
+    .copy-btn {
+        background-color: #007BFF;
+        color: white;
+        border: none;
+        padding: 6px 12px;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 12px;
+        margin-left: 10px;
+        transition: all 0.3s;
+    }
+    .copy-btn:hover {
+        background-color: #0056b3;
+    }
+    @media (max-width: 768px) {
+        .api-container {
+            padding: 20px;
+        }
+        .api-header h1 {
+            font-size: 26px;
+        }
+        .code-block, .curl-cmd {
+            font-size: 11px;
+        }
+    }
+</style>
+
+<div class="api-container">
+    <div class="api-header">
+        <h1>🔌 API Documentation</h1>
+        <p>Complete guide to WiFi Indoor Navigation System APIs</p>
+    </div>
+
+    <div class="quick-start">
+        <h3>⚡ Quick Start</h3>
+        <ol>
+            <li>Use <strong>/add-wifi-record</strong> to collect WiFi measurement data</li>
+            <li>Use <strong>/collect</strong> for extended measurements with timestamps</li>
+            <li>Use <strong>/latest-sample</strong> to retrieve the most recent data</li>
+            <li>Use the web interface to predict location and get navigation</li>
+        </ol>
+    </div>
+
+    <!-- Data Collection API -->
+    <div class="api-section">
+        <h2 class="section-title">
+            <span class="section-icon">📤</span>
+            Data Collection APIs
+        </h2>
+        <p>These endpoints allow you to submit WiFi measurement data to the system.</p>
+
+        <!-- Add WiFi Record Endpoint -->
+        <div class="endpoint">
+            <div>
+                <span class="method post">POST</span>
+                <span class="endpoint-title">/add-wifi-record</span>
+            </div>
+            <p class="endpoint-desc">
+                Add a single WiFi measurement record to the dataset. This is the primary endpoint for collecting WiFi signal data for model training.
+            </p>
+
+            <div class="endpoint-url">/add-wifi-record</div>
+
+            <div class="request-section">
+                <div class="section-label">📋 Request Headers</div>
+                <div class="code-block">Content-Type: application/json</div>
+            </div>
+
+            <div class="request-section">
+                <div class="section-label">📝 Request Body (JSON)</div>
+                <div class="field">
+                    <span class="field-name">room_label</span>
+                    <span class="field-type">string</span>
+                    <span class="field-desc">- Room or location identifier (required)</span>
+                </div>
+                <div class="field">
+                    <span class="field-name">latitude</span>
+                    <span class="field-type">number</span>
+                    <span class="field-desc">- Geographic latitude (required)</span>
+                </div>
+                <div class="field">
+                    <span class="field-name">longitude</span>
+                    <span class="field-type">number</span>
+                    <span class="field-desc">- Geographic longitude (required)</span>
+                </div>
+                <div class="field">
+                    <span class="field-name">altitude</span>
+                    <span class="field-type">number</span>
+                    <span class="field-desc">- Height/floor level (required)</span>
+                </div>
+                <div class="field">
+                    <span class="field-name">bssid</span>
+                    <span class="field-type">string</span>
+                    <span class="field-desc">- WiFi BSSID/MAC address (required)</span>
+                </div>
+                <div class="field">
+                    <span class="field-name">rssi</span>
+                    <span class="field-type">number</span>
+                    <span class="field-desc">- Signal strength in dBm (required)</span>
+                </div>
+                <div class="field">
+                    <span class="field-name">direction</span>
+                    <span class="field-type">string</span>
+                    <span class="field-desc">- Cardinal direction (N, S, E, W, etc.) (required)</span>
+                </div>
+            </div>
+
+            <div class="response-section">
+                <div class="section-label">✅ Success Response</div>
+                <span class="status-code status-201">201 Created</span>
+                <div class="code-block">{
+  "status": "ok",
+  "message": "Record added to wifi_dataset.csv",
+  "saved": {
+    "Room label": "Room21",
+    "Latitude": 17.4456,
+    "Longitude": 78.3486,
+    "Altitude": 9,
+    "BSSID": "ROOM21",
+    "RSSI": -65,
+    "Direction": "East"
+  }
+}</div>
+            </div>
+
+            <div class="response-section">
+                <div class="section-label">❌ Error Responses</div>
+                <span class="status-code status-400">400 Bad Request</span> - Missing required fields
+                <br>
+                <span class="status-code status-500">500 Server Error</span> - File write error
+            </div>
+
+            <div class="example-title">📌 cURL Example:</div>
+            <div class="curl-cmd">curl -X POST http://localhost:5000/add-wifi-record \
+  -H "Content-Type: application/json" \
+  -d '{
+    "room_label": "Room21",
+    "latitude": 17.4456,
+    "longitude": 78.3486,
+    "altitude": 9,
+    "bssid": "ROOM21",
+    "rssi": -65,
+    "direction": "East"
+  }'</div>
+        </div>
+
+        <!-- Collect Endpoint -->
+        <div class="endpoint">
+            <div>
+                <span class="method post">POST</span>
+                <span class="endpoint-title">/collect</span>
+            </div>
+            <p class="endpoint-desc">
+                Submit extended WiFi measurements with device tracking. Includes timestamps and device identifiers for detailed logging.
+            </p>
+
+            <div class="endpoint-url">/collect</div>
+
+            <div class="request-section">
+                <div class="section-label">📝 Request Body (JSON)</div>
+                <div class="field">
+                    <span class="field-name">room_label</span>
+                    <span class="field-type">string</span>
+                    <span class="field-desc">- Room identifier</span>
+                </div>
+                <div class="field">
+                    <span class="field-name">latitude</span>
+                    <span class="field-type">number</span>
+                    <span class="field-desc">- Geographic latitude</span>
+                </div>
+                <div class="field">
+                    <span class="field-name">longitude</span>
+                    <span class="field-type">number</span>
+                    <span class="field-desc">- Geographic longitude</span>
+                </div>
+                <div class="field">
+                    <span class="field-name">altitude</span>
+                    <span class="field-type">number</span>
+                    <span class="field-desc">- Height/floor level</span>
+                </div>
+                <div class="field">
+                    <span class="field-name">bssid</span>
+                    <span class="field-type">string</span>
+                    <span class="field-desc">- WiFi BSSID/MAC address</span>
+                </div>
+                <div class="field">
+                    <span class="field-name">rssi</span>
+                    <span class="field-type">number</span>
+                    <span class="field-desc">- Signal strength in dBm</span>
+                </div>
+                <div class="field">
+                    <span class="field-name">direction</span>
+                    <span class="field-type">string</span>
+                    <span class="field-desc">- Cardinal direction</span>
+                </div>
+                <div class="field">
+                    <span class="field-name">heading_deg</span>
+                    <span class="field-type">number</span>
+                    <span class="field-desc">- Heading in degrees (0-360)</span>
+                </div>
+                <div class="field">
+                    <span class="field-name">device_id</span>
+                    <span class="field-type">string</span>
+                    <span class="field-desc">- Unique device identifier</span>
+                </div>
+            </div>
+
+            <div class="response-section">
+                <div class="section-label">✅ Success Response</div>
+                <span class="status-code status-200">200 OK</span>
+                <div class="code-block">{
+  "status": "ok",
+  "saved": {
+    "room_label": "Room21",
+    "latitude": 17.4456,
+    ...
+  }
+}</div>
+            </div>
+
+            <div class="note">
+                ℹ️ This endpoint writes to <strong>wifi_measurements.csv</strong> and automatically generates timestamps. Use this for detailed telemetry collection.
+            </div>
+        </div>
+    </div>
+
+    <!-- Prediction & Data Retrieval APIs -->
+    <div class="api-section secondary">
+        <h2 class="section-title secondary">
+            <span class="section-icon">🔍</span>
+            Prediction & Data Retrieval APIs
+        </h2>
+        <p>These endpoints provide location predictions and retrieve stored data.</p>
+
+        <!-- Latest Sample Endpoint -->
+        <div class="endpoint">
+            <div>
+                <span class="method get">GET</span>
+                <span class="endpoint-title">/latest-sample</span>
+            </div>
+            <p class="endpoint-desc">
+                Retrieve the most recently received WiFi sample. Useful for live updates and real-time monitoring.
+            </p>
+
+            <div class="endpoint-url">/latest-sample</div>
+
+            <div class="response-section">
+                <div class="section-label">✅ Success Response (when sample exists)</div>
+                <span class="status-code status-200">200 OK</span>
+                <div class="code-block">{
+  "sample": {
+    "RSSI": -65,
+    "BSSID": "ROOM21",
+    "Latitude": 17.4456,
+    "Longitude": 78.3486,
+    "Altitude": 9,
+    "Direction": "East"
+  },
+  "ts": 1732561234.567
+}</div>
+            </div>
+
+            <div class="response-section">
+                <div class="section-label">✅ No Data Response</div>
+                <span class="status-code status-200">204 No Content</span> - No samples yet
+            </div>
+
+            <div class="example-title">📌 cURL Example:</div>
+            <div class="curl-cmd">curl -X GET http://localhost:5000/latest-sample</div>
+        </div>
+
+        <!-- Stream Endpoint -->
+        <div class="endpoint">
+            <div>
+                <span class="method get">GET</span>
+                <span class="endpoint-title">/stream</span>
+            </div>
+            <p class="endpoint-desc">
+                Server-Sent Events (SSE) stream for real-time WiFi sample updates. Browser automatically receives new data as it arrives.
+            </p>
+
+            <div class="endpoint-url">/stream</div>
+
+            <div class="request-section">
+                <div class="section-label">📋 Response Type</div>
+                <div class="code-block">text/event-stream</div>
+            </div>
+
+            <div class="response-section">
+                <div class="section-label">📊 Stream Format</div>
+                <div class="code-block">data: {"RSSI": -65, "BSSID": "ROOM21", ...}
+data: {"RSSI": -63, "BSSID": "ROOM21", ...}</div>
+            </div>
+
+            <div class="note">
+                ℹ️ This is a persistent connection that emits data as WiFi samples are received. Perfect for real-time dashboards and live monitoring applications.
+            </div>
+        </div>
+
+        <!-- Web Navigation Endpoint -->
+        <div class="endpoint">
+            <div>
+                <span class="method post">POST</span>
+                <span class="endpoint-title">/navigate</span>
+            </div>
+            <p class="endpoint-desc">
+                Predict user location from WiFi data and optionally generate navigation directions to a destination room.
+            </p>
+
+            <div class="endpoint-url">/navigate</div>
+
+            <div class="request-section">
+                <div class="section-label">📝 Request Form Data</div>
+                <div class="field">
+                    <span class="field-name">json_input</span>
+                    <span class="field-type">string</span>
+                    <span class="field-desc">- JSON string with WiFi measurement fields</span>
+                </div>
+                <div class="field">
+                    <span class="field-name">destination</span>
+                    <span class="field-type">string</span>
+                    <span class="field-desc">- Target room (optional)</span>
+                </div>
+            </div>
+
+            <div class="response-section">
+                <div class="section-label">✅ Response</div>
+                <span class="status-code status-200">200 OK</span> - Returns HTML with prediction and directions
+            </div>
+
+            <div class="note">
+                ℹ️ This endpoint is primarily accessed via the web interface. Submit form data to receive predictions and turn-by-turn navigation.
+            </div>
+        </div>
+    </div>
+
+    <!-- Integration Guide -->
+    <div class="api-section">
+        <h2 class="section-title">
+            <span class="section-icon">🔗</span>
+            Integration Guide
+        </h2>
+
+        <h3 style="color: #333; margin-top: 20px;">Python Example:</h3>
+        <div class="code-block">import requests
+import json
+
+# Add WiFi record
+url = "http://localhost:5000/add-wifi-record"
+data = {
+    "room_label": "Room21",
+    "latitude": 17.4456,
+    "longitude": 78.3486,
+    "altitude": 9,
+    "bssid": "ROOM21",
+    "rssi": -65,
+    "direction": "East"
+}
+
+response = requests.post(url, json=data)
+print(response.json())</div>
+
+        <h3 style="color: #333; margin-top: 20px;">JavaScript Example:</h3>
+        <div class="code-block">// Add WiFi record
+fetch('http://localhost:5000/add-wifi-record', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({
+    room_label: "Room21",
+    latitude: 17.4456,
+    longitude: 78.3486,
+    altitude: 9,
+    bssid: "ROOM21",
+    rssi: -65,
+    direction: "East"
+  })
+})
+.then(response => response.json())
+.then(data => console.log(data));</div>
+
+        <h3 style="color: #333; margin-top: 20px;">Real-time Stream Listener:</h3>
+        <div class="code-block">// Listen to real-time updates
+const eventSource = new EventSource('http://localhost:5000/stream');
+eventSource.onmessage = function(event) {
+  const sample = JSON.parse(event.data);
+  console.log('New sample:', sample);
+  // Update UI with latest sample
+};</div>
+    </div>
+
+    <!-- Common Errors -->
+    <div class="api-section">
+        <h2 class="section-title">
+            <span class="section-icon">⚠️</span>
+            Common Errors & Troubleshooting
+        </h2>
+
+        <h3 style="color: #333; margin: 20px 0 15px 0;">400 Bad Request - Missing Fields</h3>
+        <p><strong>Issue:</strong> One or more required fields are missing from the request.</p>
+        <p><strong>Solution:</strong> Ensure all required fields are present in your JSON payload. Check field names match exactly (case-sensitive).</p>
+
+        <h3 style="color: #333; margin: 20px 0 15px 0;">500 Server Error - File Write Failed</h3>
+        <p><strong>Issue:</strong> The server could not write the record to the CSV file.</p>
+        <p><strong>Solution:</strong> Check server logs, ensure the uploads directory has write permissions, and verify disk space is available.</p>
+
+        <h3 style="color: #333; margin: 20px 0 15px 0;">204 No Content on /latest-sample</h3>
+        <p><strong>Issue:</strong> No WiFi samples have been recorded yet.</p>
+        <p><strong>Solution:</strong> Submit at least one record using /add-wifi-record or /collect before querying /latest-sample.</p>
+
+        <h3 style="color: #333; margin: 20px 0 15px 0;">Connection Refused</h3>
+        <p><strong>Issue:</strong> Cannot connect to the server.</p>
+        <p><strong>Solution:</strong> Verify the Flask app is running: <code style="font-family: monospace; background: #f5f5f5; padding: 2px 6px;">python app.py</code></p>
+    </div>
+
+    <div style="text-align: center; margin-top: 40px; padding-top: 20px; border-top: 2px solid #e0e0e0;">
+        <a href="{{ url_for('index') }}" style="display: inline-block; padding: 12px 24px; background-color: #007BFF; color: white; text-decoration: none; border-radius: 6px; font-weight: 600;">← Back to Home</a>
+    </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Live Navigation (Full View)</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin:0; padding:0; background:#0f172a; color:#e6eef8; }
+        .topbar { background: linear-gradient(90deg,#0ea5e9,#7c3aed); padding:12px 20px; display:flex; align-items:center; gap:12px; }
+        .topbar h1 { font-size:18px; margin:0; }
+        .layout { display:flex; height:calc(100vh - 56px); }
+        .sidebar { width:320px; background:#071233; padding:16px; box-shadow:2px 0 12px rgba(0,0,0,0.6); overflow:auto; }
+        .content { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; padding:20px; }
+        .panel { background: linear-gradient(180deg,#071233,#0b1228); padding:12px; border-radius:8px; margin-bottom:12px; }
+        .list { max-height:300px; overflow:auto; padding:8px; background:transparent; border-radius:6px; }
+        .room { padding:8px 10px; border-radius:6px; cursor:pointer; margin-bottom:6px; background:rgba(255,255,255,0.02); }
+        .room:hover { background: rgba(14,165,233,0.08); }
+        .room.selected { background: linear-gradient(90deg, rgba(14,165,233,0.18), rgba(124,58,237,0.12)); border:1px solid rgba(255,255,255,0.04); }
+        button.cta { background:#06b6d4; color:#04263a; border:none; padding:12px 16px; border-radius:8px; cursor:pointer; font-weight:600; }
+        .blind-view { width:100%; height:120px; background:linear-gradient(180deg,#06203a,#08334e); border-radius:10px; display:flex; align-items:center; justify-content:center; position:relative; box-shadow:0 20px 60px rgba(2,6,23,0.7); overflow:hidden; }
+        .arrow { font-size:48px; color:lime; filter:drop-shadow(0 6px 10px rgba(0,0,0,0.6)); }
+        .big-instruction { position:absolute; bottom:18px; left:18px; right:18px; text-align:center; font-size:20px; background:rgba(255,255,255,0.02); padding:10px; border-radius:8px; }
+        .mini-controls { display:flex; gap:8px; margin-top:12px; }
+        textarea#sample { width:100%; height:120px; background:#021226; color:#cfe9ff; border:1px solid rgba(255,255,255,0.04); padding:8px; border-radius:6px; }
+        .status { margin-top:8px; font-size:13px; color:#a7d1ff; }
+        .user-icon { position:absolute; width:48px; height:48px; pointer-events:none; transform:translate(-50%,-100%); display:none; z-index:120; }
+        .user-icon svg { width:100%; height:100%; display:block; }
+    </style>
+</head>
+<body>
+    <div class="topbar">
+        <h1>Live Navigation — Full View</h1>
+        <div style="margin-left:auto; font-size:13px">Click a room to set <strong>Source</strong> or <strong>Destination</strong>, then Start</div>
+    </div>
+
+    <div class="layout">
+        <div class="sidebar">
+            <div class="panel">
+                <strong>Source:</strong>
+                <div id="sourceName" style="margin-top:6px; font-weight:700;">(not selected)</div>
+            </div>
+            <div class="panel">
+                <strong>Destination:</strong>
+                <div id="destName" style="margin-top:6px; font-weight:700;">(not selected)</div>
+            </div>
+
+            <div class="panel">
+                <strong>Rooms (click to choose):</strong>
+                <div class="list" id="roomsList"></div>
+            </div>
+
+            <div style="display:flex; gap:8px; margin-top:12px;">
+                <button id="startNav" class="cta">Start Navigation</button>
+                <button id="clearSel" class="cta" style="background:#ef4444; color:white;">Clear</button>
+            </div>
+
+            <div style="margin-top:14px;">
+                <div style="font-size:13px; margin-bottom:8px;">Live update payload (JSON)</div>
+                <textarea id="sample">{ "BSSID": "AP_MAIN", "RSSI": -32, "Latitude": 17.4451, "Longitude": 78.348, "Altitude": 6, "Direction": "East" }</textarea>
+                <div class="mini-controls">
+                    <button id="sendUpdate" class="cta">Send Location Update</button>
+                    <button id="pollState" class="cta" style="background:#7c3aed; color:white;">Start Polling State</button>
+                </div>
+                <div id="liveStatus" class="status">Idle</div>
+            </div>
+        </div>
+
+        <div class="content">
+            <div style="width:100%; height:100%; display:flex; flex-direction:column; gap:12px; align-items:stretch;">
+                <div id="mapWrapper" style="width:100%; position:relative; flex:1 1 auto; height:100%;">
+                    <img id="mapImage" src="{{ url_for('static', filename='building_map_3d.png') }}" alt="building map" style="width:100%; height:100%; object-fit:contain; border-radius:10px; display:block;" onerror="mapImageError()" crossorigin="anonymous">
+                    <!-- Hotspot overlay -->
+                    <div id="hotspotLayer" style="position:absolute; left:0; top:0; right:0; bottom:0; pointer-events:none;">
+                        <!-- SVG overlay for marker and breadcrumb (pointer-events none so hotspots remain clickable) -->
+                        <svg id="overlaySvg" style="position:absolute; left:0; top:0; width:100%; height:100%; pointer-events:none; overflow:visible;" preserveAspectRatio="none"></svg>
+                        {% for room, pos in hotspots.items() %}
+                        <button data-room="{{ room }}" class="hotspot" style="position:absolute; left:{{ pos.left_pct }}%; top:{{ pos.top_pct }}%; transform:translate(-50%,-50%); pointer-events:auto; background:rgba(255,255,255,0.9); border-radius:50%; width:20px; height:20px; border:2px solid #0b63ff; display:flex; align-items:center; justify-content:center; font-size:11px;">●</button>
+                        {% endfor %}
+                    </div>
+                    <div id="mapDebug" style="position:absolute; left:8px; top:8px; background:rgba(0,0,0,0.5); color:#bfe8ff; padding:6px 8px; border-radius:6px; font-size:12px; display:none;">
+                        <div id="mapDebugMsg">Map info</div>
+                    </div>
+                </div>
+                <div class="blind-view" id="blindView">
+                    <div id="arrowBig" class="arrow">
+                        <!-- SVG arrow pointing UP (0° = North). We'll rotate this to show bearing. -->
+                        <svg id="arrowSvg" width="72" height="72" viewBox="0 0 24 24" style="transform-origin:50% 50%; transition:transform 300ms ease; display:block;">
+                            <path d="M12 2 L19 15 H13 V22 H11 V15 H5 L12 2 Z" fill="lime" stroke="#06283d" stroke-width="0.4"/>
+                        </svg>
+                    </div>
+                    <div id="instruction" class="big-instruction">Select source & destination to start navigation</div>
+                </div>
+            </div>
+            <div style="margin-top:14px; width:100%; display:flex; justify-content:space-between; align-items:center;">
+                <div style="color:#9fd8ff">Session: <span id="sessionId">(none)</span></div>
+                <div style="color:#9fd8ff">Current: <strong id="currentLoc">(unknown)</strong></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Rooms and positions injected by server
+        const rooms = {{ rooms|tojson }};
+        const roomCoords = {{ room_coords|tojson }};
+        const roomsList = document.getElementById('roomsList');
+        let mode = 'source'; // click mode: 'source' or 'dest'
+        let source = null, dest = null;
+        let sessionId = null;
+        let poller = null;
+
+        function renderRooms(){
+            roomsList.innerHTML = '';
+            rooms.forEach(r => {
+                const el = document.createElement('div');
+                el.className = 'room';
+                el.textContent = r;
+                el.onclick = () => selectRoom(r, el);
+                roomsList.appendChild(el);
+            });
+            // bind hotspot clicks after rendering rooms
+            bindHotspots();
+        }
+
+        function selectRoom(name, el){
+            if(!source){
+                source = name; document.getElementById('sourceName').textContent = source; el.classList.add('selected');
+                fillSampleForRoom(name);
+            } else if(!dest && name !== source){
+                dest = name; document.getElementById('destName').textContent = dest; el.classList.add('selected');
+                fillSampleForRoom(name);
+            } else {
+                // toggle
+                if(name === source){ source = null; document.getElementById('sourceName').textContent='(not selected)'; el.classList.remove('selected'); }
+                if(name === dest){ dest = null; document.getElementById('destName').textContent='(not selected)'; el.classList.remove('selected'); }
+            }
+        }
+
+        function fillSampleForRoom(room){
+            try{
+                const info = roomCoords[room];
+                if(!info) return;
+                const sample = {
+                    BSSID: 'AP_MAIN',
+                    RSSI: -40,
+                    Latitude: parseFloat(info.Latitude),
+                    Longitude: parseFloat(info.Longitude),
+                    Altitude: parseFloat(info.Altitude),
+                    Direction: 'East'
+                };
+                document.getElementById('sample').value = JSON.stringify(sample, null, 2);
+            }catch(e){/*ignore*/}
+        }
+
+        document.getElementById('clearSel').onclick = () => { source=null; dest=null; document.getElementById('sourceName').textContent='(not selected)'; document.getElementById('destName').textContent='(not selected)'; Array.from(document.querySelectorAll('.room')).forEach(x=>x.classList.remove('selected')); };
+
+        document.getElementById('startNav').onclick = async () => {
+            if(!source || !dest){ alert('Please select both source and destination'); return; }
+            document.getElementById('liveStatus').textContent = 'Starting session...';
+            const resp = await fetch('/live-navigate', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ start_location: source, destination: dest }) });
+            const j = await resp.json();
+            if(j.status==='ok'){
+                sessionId = j.session_id; document.getElementById('sessionId').textContent = sessionId; document.getElementById('liveStatus').textContent = 'Session started';
+                document.getElementById('instruction').textContent = 'Follow the arrows — listen to the step prompts';
+                document.getElementById('currentLoc').textContent = source;
+                // Refresh the map image returned by the server for this session
+                try{
+                    if(j.map_image){
+                        const img = document.getElementById('mapImage');
+                        // add a cache-busting param so browser fetches new file after server overwrite
+                        const newSrc = '/static/' + j.map_image + '?_ts=' + Date.now();
+                        img.src = newSrc;
+                        // re-run load check to update debug overlay
+                        if(typeof checkMapLoaded === 'function') setTimeout(checkMapLoaded, 150);
+                    }
+                    // if highres_map provided, attach it as data attribute for modal/zoom (optional)
+                    if(j.highres_map){
+                        const img = document.getElementById('mapImage');
+                        img.dataset.highres = '/static/' + j.highres_map;
+                    }
+                }catch(e){console.error('Failed to update map image', e);} 
+            } else {
+                document.getElementById('liveStatus').textContent = 'Failed to start';
+            }
+        };
+
+        document.getElementById('sendUpdate').onclick = async () => {
+            if(!sessionId){ alert('Start a navigation session first'); return; }
+            let payload;
+            try{ payload = JSON.parse(document.getElementById('sample').value); } catch(e){ alert('Invalid JSON'); return; }
+            const resp = await fetch('/live-location-update', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ session_id: sessionId, input_data: payload }) });
+            const j = await resp.json();
+            if(j.status==='ok'){
+                document.getElementById('currentLoc').textContent = j.predicted_location;
+                // update blind view instruction and arrow orientation according to next_step text
+                if(j.next_step){ document.getElementById('instruction').textContent = 'Next: ' + j.next_step; }
+                document.getElementById('liveStatus').textContent = 'Location updated';
+                // Determine rotation: prefer next waypoint from j.next_step, else use input payload Direction
+                try{
+                    // helper: extract a room name from a descriptive step (if possible)
+                    function extractRoomFromText(text){
+                        if(!text) return null;
+                        for(const r of rooms){ if(text.includes(r)) return r; }
+                        return null;
+                    }
+
+                    // compute bearing between two lat/lon points (degrees, 0 = North)
+                    function computeBearingDeg(lat1, lon1, lat2, lon2){
+                        const toRad = d => d * Math.PI / 180.0;
+                        const toDeg = r => r * 180.0 / Math.PI;
+                        const phi1 = toRad(lat1);
+                        const phi2 = toRad(lat2);
+                        const lambda1 = toRad(lon1);
+                        const lambda2 = toRad(lon2);
+                        const y = Math.sin(lambda2 - lambda1) * Math.cos(phi2);
+                        const x = Math.cos(phi1)*Math.sin(phi2) - Math.sin(phi1)*Math.cos(phi2)*Math.cos(lambda2 - lambda1);
+                        const theta = Math.atan2(y, x);
+                        const bearing = (toDeg(theta) + 360.0) % 360.0; // 0..360 where 0 = North? Actually this gives bearing where 0 = East; adjust below
+                        // Above formula returns clockwise from North? We'll convert to 0=North by adding 90 degrees offset
+                        // Adjust: common bearing formula returns degrees from North; test empirically. To align with SVG pointing up (north), use bearing as-is.
+                        return bearing;
+                    }
+
+                    function rotateArrowTo(angleDeg){
+                        const svg = document.getElementById('arrowSvg');
+                        if(!svg) return;
+                        svg.style.transform = `rotate(${angleDeg}deg)`;
+                    }
+
+                    let angle = null;
+                    // try to get next room from j.next_step (which is a description string)
+                    const nextRoom = extractRoomFromText(j.next_step);
+                    if(nextRoom && roomCoords[j.predicted_location] && roomCoords[nextRoom]){
+                        const cur = roomCoords[j.predicted_location];
+                        const nxt = roomCoords[nextRoom];
+                        angle = computeBearingDeg(parseFloat(cur.Latitude), parseFloat(cur.Longitude), parseFloat(nxt.Latitude), parseFloat(nxt.Longitude));
+                    }
+                    // fallback: use provided Direction in payload (N/E/S/W -> bearing)
+                    if(angle === null && payload && payload.Direction){
+                        const dir = (payload.Direction || '').toLowerCase();
+                        const dirMap = { 'north': 0, 'n':0, 'east': 90, 'e':90, 'south':180, 's':180, 'west':270, 'w':270 };
+                        if(dirMap[dir] !== undefined) angle = dirMap[dir];
+                    }
+
+                    if(angle !== null){ rotateArrowTo(angle); }
+                }catch(e){ console.error('arrow rotation failed', e); }
+            } else {
+                document.getElementById('liveStatus').textContent = j.error || 'Update failed';
+            }
+        };
+
+        document.getElementById('pollState').onclick = () => {
+            if(!sessionId){ alert('Start a navigation session first'); return; }
+            if(poller){ clearInterval(poller); poller=null; document.getElementById('pollState').textContent='Start Polling State'; document.getElementById('liveStatus').textContent='Polling stopped'; return; }
+            poller = setInterval(async ()=>{
+                const resp = await fetch('/live-navigation-state/' + sessionId);
+                if(resp.status===200){ const j = await resp.json(); document.getElementById('currentLoc').textContent = j.current_location || '(unknown)'; document.getElementById('instruction').textContent = j.path && j.path.length? j.path.join(' | '): 'No path'; }
+            }, 1500);
+            document.getElementById('pollState').textContent='Stop Polling'; document.getElementById('liveStatus').textContent='Polling started';
+        };
+
+        renderRooms();
+
+        // After rooms are rendered, check map image load and initialize overlay
+        function mapImageError(){
+            try{
+                const img = document.getElementById('mapImage');
+                const dbg = document.getElementById('mapDebug');
+                const dbgMsg = document.getElementById('mapDebugMsg');
+                if(dbg){ dbg.style.display = 'block'; dbgMsg.textContent = 'Failed loading map: ' + img.src + ' — falling back to /static/map.png'; }
+                // fallback to another map image that exists in repo
+                if(img) img.src = '/static/map.png';
+            }catch(e){ console.error('mapImageError', e); }
+        }
+
+        function checkMapLoaded(){
+            const img = document.getElementById('mapImage');
+            const dbg = document.getElementById('mapDebug');
+            const dbgMsg = document.getElementById('mapDebugMsg');
+            if(!img) return;
+            if(img.complete && img.naturalWidth > 0){
+                if(dbg){ dbg.style.display = 'block'; dbgMsg.textContent = 'Map loaded: ' + img.naturalWidth + 'x' + img.naturalHeight; setTimeout(()=>{ dbg.style.display='none'; }, 2500); }
+            } else {
+                img.onload = function(){
+                    try{ if(dbg){ dbg.style.display='block'; dbgMsg.textContent = 'Map loaded: ' + img.naturalWidth + 'x' + img.naturalHeight; setTimeout(()=>{ dbg.style.display='none'; }, 2500); } }catch(e){}
+                };
+                img.onerror = mapImageError;
+            }
+        }
+
+        // run check once after a short delay to allow template assets to settle
+        setTimeout(checkMapLoaded, 250);
+
+        // Hotspot binding: clicking a hotspot selects the corresponding room
+        function bindHotspots(){
+            const hotspots = document.querySelectorAll('.hotspot');
+            hotspots.forEach(h => {
+                h.onclick = (ev) => {
+                    ev.stopPropagation();
+                    const room = h.dataset.room;
+                    // find room element in roomsList and toggle selection
+                    const roomEls = Array.from(document.querySelectorAll('.room'));
+                    const el = roomEls.find(x => x.textContent === room);
+                    if(el){
+                        selectRoom(room, el);
+                        // flash the hotspot visually
+                        h.style.transition = 'transform 0.18s';
+                        h.style.transform = 'translate(-50%,-50%) scale(1.4)';
+                        setTimeout(()=>{ h.style.transform = 'translate(-50%,-50%) scale(1)'; }, 220);
+                    }
+                };
+                // tooltip on hover
+                h.title = h.dataset.room;
+            });
+        }
+    </script>
+</body>
+</html>

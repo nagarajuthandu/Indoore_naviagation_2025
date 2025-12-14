@@ -1,0 +1,151 @@
+{% extends "index.html" %}
+
+{% block title %}Generate Model{% endblock %}
+
+{% block content %}
+<style>
+    .section {
+        margin-bottom: 30px;
+    }
+    .status {
+        padding: 15px;
+        border-radius: 4px;
+        margin-bottom: 20px;
+    }
+    .status.success {
+        background-color: #d4edda;
+        color: #155724;
+        border: 1px solid #c3e6cb;
+    }
+    .status.error {
+        background-color: #f8d7da;
+        color: #721c24;
+        border: 1px solid #f5c6cb;
+    }
+    .status.info {
+        background-color: #d1ecf1;
+        color: #0c5460;
+        border: 1px solid #bee5eb;
+    }
+    .btn-primary {
+        background-color: #007BFF;
+        color: white;
+        padding: 12px 24px;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 16px;
+    }
+    .btn-primary:hover {
+        background-color: #0056b3;
+    }
+    .btn-primary:disabled {
+        background-color: #6c757d;
+        cursor: not-allowed;
+    }
+    .check-icon {
+        color: green;
+        font-weight: bold;
+        margin-right: 8px;
+    }
+    .cross-icon {
+        color: red;
+        font-weight: bold;
+        margin-right: 8px;
+    }
+</style>
+
+<h2>Generate Model</h2>
+
+{% if message %}
+<div class="status success">
+    <span class="check-icon">✓</span> {{ message }}
+</div>
+{% endif %}
+
+{% if error %}
+<div class="status error">
+    <span class="cross-icon">✗</span> {{ error }}
+</div>
+{% endif %}
+
+<div class="section">
+    <h3>Step 1: Check Dataset</h3>
+    {% if dataset_exists %}
+    <div class="status info">
+        <span class="check-icon">✓</span> Dataset file found: <strong>{{ dataset_filename }}</strong> - Ready to generate model
+    </div>
+    {% else %}
+    <div class="status error">
+        <span class="cross-icon">✗</span> Dataset file not found. Please <a href="{{ url_for('upload') }}">upload a CSV file</a> first.
+    </div>
+    {% endif %}
+</div>
+
+<div class="section">
+    <h3>Step 2: Generate Model</h3>
+    {% if dataset_exists %}
+    <form method="POST">
+        <label for="algorithm">Choose algorithm:</label>
+        <select id="algorithm" name="algorithm" style="margin-top:8px; padding:8px; border-radius:6px;">
+            <option value="knn">K-Nearest Neighbors (KNN)</option>
+            <option value="random_forest">Random Forest</option>
+            <option value="svc">Support Vector Classifier (SVC)</option>
+        </select>
+
+        <div style="margin-top:12px;">
+            <button type="submit" class="btn-primary">Generate Model</button>
+        </div>
+    </form>
+    <p style="font-size: 14px; color: #666; margin-top: 10px;">
+        Select an algorithm and click Generate Model. The chosen algorithm will be used to train and save the model.
+    </p>
+    <div style="margin-top:20px;">
+        <div style="margin-bottom:8px; font-weight:600;">Training Status</div>
+        <div style="background:#e9ecef; border-radius:6px; height:18px; width:100%; overflow:hidden;">
+            <div id="train-progress" style="height:18px; width:0%; background:linear-gradient(90deg,#007BFF,#28a745); transition:width 0.4s;"></div>
+        </div>
+        <div id="train-message" style="margin-top:8px; color:#333; font-size:14px;">Idle</div>
+    </div>
+    <script>
+    // Poll training status every 1s
+    async function fetchTrainStatus(){
+        try{
+            const res = await fetch('/training-status');
+            if(!res.ok) return;
+            const j = await res.json();
+            const pct = j.progress || 0;
+            document.getElementById('train-progress').style.width = pct + '%';
+            const msg = j.message || (j.state || 'idle');
+            document.getElementById('train-message').textContent = msg + (j.state ? (' — ' + j.state) : '');
+        }catch(e){
+            // ignore network errors
+        }
+    }
+    // start polling when page loads
+    fetchTrainStatus();
+    setInterval(fetchTrainStatus, 1000);
+    </script>
+    {% else %}
+    <button class="btn-primary" disabled>Generate Model</button>
+    <p style="font-size: 14px; color: #666; margin-top: 10px;">
+        Upload a dataset first to enable model generation.
+    </p>
+    {% endif %}
+</div>
+
+<div class="section">
+    <h3>Step 3: Verify Model</h3>
+    {% if model_exists %}
+    <div class="status success">
+        <span class="check-icon">✓</span> Model exists and is ready for predictions.
+        <br><a href="{{ url_for('navigate') }}">Go to Navigate & Predict</a>
+    </div>
+    {% else %}
+    <div class="status info">
+        <span class="cross-icon">ℹ</span> Model has not been generated yet. Generate it above.
+    </div>
+    {% endif %}
+</div>
+
+{% endblock %}
